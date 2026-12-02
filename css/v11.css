@@ -1,0 +1,13 @@
+/* ===== v11: lampu gantung (chandelier) baru, tombol kontrol sejajar, kupu-kupu hinggap ===== */
+.lamp{height:auto;transform-origin:50% 0}
+#hero .lamp,.lamp{width:min(84px,11svh);top:calc(var(--curh,calc(min(100vw,480px)*.275)) - 66px);z-index:1}
+.lamp.l{left:34px}.lamp.r{right:8px;transform:scaleX(-1)}
+/* tombol kontrol: lingkaran sama besar, ikon tepat di tengah */
+#ctl button,#arrow{width:44px;height:44px;padding:0;box-sizing:border-box}
+#arrow.on{display:grid;place-items:center}
+#arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+/* kupu-kupu menempel di sudut kartu ayat: hanya mengepak */
+.perch{position:absolute;right:12px;bottom:14px;width:46px;height:46px;z-index:3;rotate:-28deg;pointer-events:none;overflow:visible}
+.perch .wing{transform-box:view-box;transform-origin:14px 14px;animation:perchFlap 4.8s ease-in-out infinite}
+@keyframes perchFlap{0%,100%{transform:scaleX(1)}4%{transform:scaleX(.16)}9%{transform:scaleX(1)}13%{transform:scaleX(.18)}18%{transform:scaleX(1)}22%{transform:scaleX(.16)}27%{transform:scaleX(1)}31%{transform:scaleX(.45)}36%{transform:scaleX(1)}60%{transform:scaleX(.92)}78%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.perch .wing{animation-duration:9s}}
