@@ -217,3 +217,58 @@ td,th{border-bottom:1px solid #25334e14}
   #toast{bottom:84px}
 }
 @media (max-width:600px){.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{flex-direction:column;align-items:flex-start;gap:8px}}
+
+/* ============ v16: foto & musik rapi + link tamu dua pihak ============ */
+/* Akar masalah thumbnail terpotong: .thumb memakai display:grid, sehingga height:100% pada <img> tidak terhitung dan foto tampil
+   sebesar ukuran aslinya (hanya bagian atasnya yang terlihat). Sekarang gambar diposisikan absolut dan mengisi bingkai (object-fit:cover). */
+.thumb{position:relative;display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:18px;background:linear-gradient(135deg,#efe4d0,#dbc7ac);overflow:hidden;box-shadow:inset 0 0 0 1px #ffffffb3,0 6px 16px #25334e1a}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block}
+.thumb>span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:12px;font-weight:600;color:var(--fr-dk)}
+.thumb>span.bad{color:var(--danger);background:#fbeaea}
+.media{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0}
+.media .mfields{flex:none;width:100%}.mfields .row{margin-top:0}
+.mfields label.f{margin-bottom:8px}
+.mfields input{text-overflow:ellipsis}
+.mfields .row .btn{flex:1 1 0}
+
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 18px}
+.media.portrait .thumb{aspect-ratio:4/5}
+.media.wide .thumb{aspect-ratio:16/10}
+
+.gitem{display:grid;grid-template-columns:132px 1fr;gap:6px 16px;align-items:start;padding:14px 0;border-top:1px solid #25334e14}
+.gitem:first-of-type{border-top:0;padding-top:4px}
+.gitem .media{display:contents}
+.gitem .thumb{grid-row:1/3;aspect-ratio:1;border-radius:14px}
+.gitem .mfields{grid-column:2;min-width:0}
+.gitem .gbtn{grid-column:2;grid-row:2;justify-content:flex-start;gap:6px}
+.gitem .gbtn .btn{flex:none}
+#gadd{margin-top:6px}
+
+@media (max-width:600px){
+  .photos{grid-template-columns:1fr;gap:26px}
+  .media.portrait .thumb{aspect-ratio:4/3}
+  .media.portrait .thumb img{object-position:50% 22%}
+  .gitem{grid-template-columns:96px 1fr;gap:6px 12px}
+  .gitem .gbtn .btn{flex:1}
+}
+
+/* pemilih pihak tamu */
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.side-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:#ffffff99;border:1px solid #fff;box-shadow:0 6px 18px #25334e10;transition:background .2s,box-shadow .2s,transform .2s;min-height:68px}
+.side-b:hover{background:#ffffffd9}
+.side-b:focus-visible{outline:3px solid var(--fr);outline-offset:2px}
+.side-b i{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 1.3rem/1 var(--serif);color:#fff;font-style:normal}
+.side-b.w i{background:linear-gradient(135deg,#d49a9a,#b86a6a)}
+.side-b.p i{background:linear-gradient(135deg,#7993ac,#5e7896)}
+.side-b.n i{background:linear-gradient(135deg,#c9a765,#af8741)}
+.side-b span{display:block;min-width:0}.side-b b{display:block;font-size:14px;line-height:1.25}.side-b small{display:block;color:var(--fr-dk);font-size:12px}
+.side-b[aria-pressed=true]{background:#fff;box-shadow:0 10px 24px #25334e26,0 0 0 2px var(--navy)}
+.side-note{margin:12px 2px 0;font-size:12.5px;color:var(--fr-dk)}
+.guest .gn .sidetag{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 10px;margin:0 0 4px;color:#fff}
+.sidetag.w{background:#b86a6a}.sidetag.p{background:#5e7896}.sidetag.n{background:var(--gold)}
+@media (max-width:600px){.sides{grid-template-columns:1fr 1fr}.side-b{flex-direction:column;align-items:flex-start;gap:8px;padding:12px}.side-b:only-child{grid-column:1/-1}}
+.media.aud .thumb{display:none}
+.photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.media.portrait .thumb{max-height:380px}
+.gitem .mfields .row .btn{flex:none}
+@media (max-width:600px){.photos{grid-template-columns:1fr}.media.portrait .thumb{max-height:none}.gitem .mfields .row .btn{flex:1}}

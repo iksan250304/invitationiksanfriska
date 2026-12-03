@@ -29,7 +29,7 @@ const GROUPS = [
   ['Kisah kami', [['story.quote', 'Kutipan', 'ta'], ['story.paragraph1', 'Paragraf 1', 'ta'], ['story.paragraph2', 'Paragraf 2', 'ta'], ['story.badgeText', 'Teks badge']]],
   ['Media sosial', [['media.instagramUrl', 'Instagram'], ['media.tiktokUrl', 'TikTok']]]
 ];
-const PHOTOS = [['couple.bridePhoto', 'Foto mempelai wanita'], ['couple.groomPhoto', 'Foto mempelai pria'], ['media.closingPhoto', 'Foto penutup'], ['media.heroIllustration', 'Ilustrasi hero (kosong = bawaan)']];
+const PHOTOS = [['couple.bridePhoto', 'Foto mempelai wanita', 'portrait'], ['couple.groomPhoto', 'Foto mempelai pria', 'portrait'], ['media.closingPhoto', 'Foto penutup', 'wide'], ['media.heroIllustration', 'Ilustrasi hero (kosong = bawaan)', 'wide']];
 
 /* ---------- komponen ---------- */
 const field = ([p, l, t]) => {
@@ -38,11 +38,11 @@ const field = ([p, l, t]) => {
   if (t === 'sel') return `<label class="f">${l}<select data-p="${p}"><option value="bride"${v === 'bride' ? ' selected' : ''}>Wanita dulu</option><option value="groom"${v === 'groom' ? ' selected' : ''}>Pria dulu</option></select></label>`;
   return `<label class="f">${l}<input data-p="${p}" type="${t === 'dt' ? 'datetime-local' : 'text'}" value="${esc(v)}"></label>`;
 };
-const media = (target, label, v, kind = 'image') => {
+const media = (target, label, v, kind = 'image', ratio = '') => {
   const up = String(v).startsWith('data:');
-  const thumb = kind === 'image' ? (v ? `<img src="${esc(v)}" alt="">` : '<span>Kosong</span>') : '<span>♪</span>';
-  return `<div class="media"><div class="thumb">${thumb}</div><div class="mfields">
-    <label class="f">${label}<input ${target} value="${esc(up ? '' : v)}" placeholder="${up ? '(file terunggah)' : 'URL'}"></label>
+  const thumb = kind === 'image' ? (v ? `<img src="${esc(v)}" alt="" loading="lazy" decoding="async">` : '<span>Belum ada foto</span>') : '<span>♪</span>';
+  return `<div class="media ${ratio}"><div class="thumb">${thumb}</div><div class="mfields">
+    <label class="f">${label}<input ${target} value="${esc(up ? '' : v)}" placeholder="${up ? '(file terunggah)' : 'Tempel URL gambar'}" inputmode="url" autocapitalize="off" spellcheck="false"></label>
     ${kind === 'audio' && v && parseMusic(v).t === 'audio' ? `<audio controls src="${esc(v)}"></audio>` : ''}
     <div class="row"><label class="btn sm">Unggah<input type="file" hidden accept="${kind === 'image' ? 'image/*' : 'audio/*'}" data-kind="${kind}" ${target.replace('data-p', 'data-up').replace('data-g', 'data-gup')}></label>
     ${target.startsWith('data-p') ? `<button class="btn sm ghost" data-clear="${target.slice(8, -1)}">Kosongkan</button>` : ''}</div></div></div>`;
@@ -72,9 +72,9 @@ const ICONS = {
 };
 const panels = {
   konten: () => `<div class="banner"><div><small>Jangan lupa</small><b>Bagikan undangan ke para tamu</b></div><button class="btn light" data-tab="tamu" type="button">Buka Link Tamu</button></div>` + GROUPS.map(([t, f]) => card(t, `<div class="grid">${f.map(field).join('')}</div>`)).join('') + giftCard(),
-  foto: () => card('Foto', PHOTOS.map(([p, l]) => media(`data-p="${p}"`, l, get(p) || '')).join(''))
-    + card('Galeri', `${cfg.gallery.map((u, i) => `<div class="media">${media(`data-g="${i}"`, 'Foto ' + (i + 1), u).replace('<div class="media">', '<div class="media" style="margin:0;flex:1">')}<div class="row"><button class="btn sm" data-gmv="${i}:-1" ${i ? '' : 'disabled'}>↑</button><button class="btn sm" data-gmv="${i}:1" ${i < cfg.gallery.length - 1 ? '' : 'disabled'}>↓</button><button class="btn sm danger" data-gdel="${i}">Hapus</button></div></div>`).join('') || '<p class="empty">Belum ada foto.</p>'}<button class="btn" id="gadd">+ Tambah foto</button>`)
-    + card('Musik', `<p class="muted">Tempel tautan <b>YouTube</b> atau <b>Spotify</b>, atau unggah file MP3 (maks ${Math.round(Store.limits.audio / 1e6)} MB).</p>` + media('data-p="media.musicUrl"', 'Tautan atau file lagu', get('media.musicUrl') || '', 'audio') + musicInfo(get('media.musicUrl'))),
+  foto: () => card('Foto', `<div class="photos">${PHOTOS.map(([p, l, r]) => media(`data-p="${p}"`, l, get(p) || '', 'image', r)).join('')}</div>`)
+    + card('Galeri', `${cfg.gallery.map((u, i) => `<div class="gitem">${media(`data-g="${i}"`, 'Foto ' + (i + 1), u, 'image', 'gal')}<div class="row gbtn"><button class="btn sm" data-gmv="${i}:-1" ${i ? '' : 'disabled'}>↑</button><button class="btn sm" data-gmv="${i}:1" ${i < cfg.gallery.length - 1 ? '' : 'disabled'}>↓</button><button class="btn sm danger" data-gdel="${i}">Hapus</button></div></div>`).join('') || '<p class="empty">Belum ada foto.</p>'}<button class="btn" id="gadd">+ Tambah foto</button>`)
+    + card('Musik', `<p class="muted">Tempel tautan <b>YouTube</b> atau <b>Spotify</b>, atau unggah file MP3 (maks ${Math.round(Store.limits.audio / 1e6)} MB).</p>` + media('data-p="media.musicUrl"', 'Tautan atau file lagu', get('media.musicUrl') || '', 'audio', 'aud') + musicInfo(get('media.musicUrl'))),
   tamu: () => guestPanel(),
   rsvp: () => {
     if (!cache.rsvp) return card('RSVP', '<p class="empty">Memuat…</p>');
@@ -107,16 +107,21 @@ const go = t => { tab = t; setMenu(false); render(); scrollTo(0, 0); if (t === '
 /* ---------- link tamu: impor Excel / CSV / PDF / teks, template WA yang bisa diubah ---------- */
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }, del(k) { try { localStorage.removeItem(k); } catch (_) {} } };
 let guests = []; try { guests = JSON.parse(LS.get('guest_list', '[]')) || []; } catch (_) { guests = []; }
+/* tiap tamu punya pihak: 'bride' (wanita), 'groom' (pria), atau '' (daftar lama, belum ditentukan) */
+guests = guests.map(g => ({ n: g.n, p: g.p || '', s: g.s === 'bride' || g.s === 'groom' ? g.s : '' }));
+const SIDES = { bride: { label: 'Pihak wanita', cls: 'w', mark: 'W', param: 'wanita' }, groom: { label: 'Pihak pria', cls: 'p', mark: 'P', param: 'pria' }, none: { label: 'Belum ditentukan', cls: 'n', mark: '?', param: '' } };
+let side = LS.get('guest_side', 'bride'); if (!SIDES[side]) side = 'bride';
+const sideOf = g => g.s || 'none';
 const saveGuests = () => LS.set('guest_list', JSON.stringify(guests));
 const baseUrl = () => LS.get('guest_base', new URL('index.html', location.href).href);
-const linkOf = g => `${baseUrl()}?to=${encodeURIComponent(g.n).replace(/%20/g, '+')}`;
+const linkOf = g => `${baseUrl()}?to=${encodeURIComponent(g.n).replace(/%20/g, '+')}${g.s ? '&pihak=' + SIDES[g.s].param : ''}`;
 const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d; };
 const textOf = (g, tpl) => {
-  const c = cfg.couple, A = c.order === 'groom' ? 'groom' : 'bride', B = A === 'bride' ? 'groom' : 'bride';
-  return String(tpl ?? cfg.invite.waTemplate).replaceAll('{nama}', g.n).replaceAll('{link}', g.n === 'Nama Tamu' && !g.p ? baseUrl() + '?to=Nama+Tamu' : linkOf(g)).replaceAll('{pasangan}', `${c[A + 'Nick']} & ${c[B + 'Nick']}`).replaceAll('{tanggal}', cfg.event.displayDate);
+  const c = cfg.couple, A = g.s || (c.order === 'groom' ? 'groom' : 'bride'), B = A === 'bride' ? 'groom' : 'bride';
+  return String(tpl ?? cfg.invite.waTemplate).replaceAll('{nama}', g.n).replaceAll('{link}', linkOf(g)).replaceAll('{pasangan}', `${c[A + 'Nick']} & ${c[B + 'Nick']}`).replaceAll('{tanggal}', cfg.event.displayDate);
 };
 const waHref = g => `https://wa.me/${waNum(g.p)}?text=${encodeURIComponent(textOf(g))}`;
-const sample = () => guests[0] || { n: 'Nama Tamu', p: '' };
+const sample = () => guests.find(g => sideOf(g) === side) || { n: 'Nama Tamu', p: '', s: side === 'none' ? '' : side };
 
 const loadScript = (() => { const c = {}; return src => c[src] || (c[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete c[src]; no(new Error('Pustaka pembaca file gagal dimuat. Cek koneksi internet lalu coba lagi.')); }; document.head.append(s); })); })();
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -177,10 +182,11 @@ const readGuestFile = async f => {
 };
 const addGuests = list => {
   const seen = new Set(guests.map(g => g.n.toLowerCase())); let added = 0, skipped = 0;
-  list.forEach(g => { const k = g.n.toLowerCase(); if (seen.has(k)) { skipped++; return; } seen.add(k); guests.push({ n: g.n, p: g.p || '' }); added++; });
+  const s = side === 'none' ? 'bride' : side;
+  list.forEach(g => { const k = g.n.toLowerCase(); if (seen.has(k)) { skipped++; return; } seen.add(k); guests.push({ n: g.n, p: g.p || '', s }); added++; });
   saveGuests(); return { added, skipped };
 };
-const report = ({ added, skipped }, src) => toast(added ? `${added} tamu ditambahkan dari ${src}${skipped ? `, ${skipped} nama ganda dilewati` : ''}.` : skipped ? 'Semua nama sudah ada di daftar.' : 'Tidak ada nama terbaca.', 4200);
+const report = ({ added, skipped }, src) => toast(added ? `${added} tamu ditambahkan ke ${SIDES[side === 'none' ? 'bride' : side].label.toLowerCase()} dari ${src}${skipped ? `, ${skipped} nama ganda dilewati` : ''}.` : skipped ? 'Semua nama sudah ada di daftar.' : 'Tidak ada nama terbaca.', 4200);
 const importFile = async f => {
   toast('Membaca ' + f.name + '…', 8000);
   try {
@@ -189,10 +195,20 @@ const importFile = async f => {
     report(addGuests(list), f.name); render();
   } catch (e) { fail(e, 'Gagal membaca file'); }
 };
-const guestRow = (g, i) => `<div class="guest" data-gn="${esc(g.n.toLowerCase())}"><div class="gn"><b>${esc(g.n)}${g.p ? `<span class="tag">${esc(g.p)}</span>` : ''}</b><small>${esc(linkOf(g))}</small></div>
-  <div class="gact"><button class="btn sm" data-gcl="${i}">Salin Link</button><button class="btn sm" data-gct="${i}">Salin Teks</button><a class="btn sm wa" href="${esc(waHref(g))}" target="_blank" rel="noopener">Kirim WA</a><button class="btn sm danger" data-gdel2="${i}" aria-label="Hapus ${esc(g.n)}">Hapus</button></div></div>`;
-const guestPanel = () =>
-  card('Impor daftar tamu', `<p class="muted">Unggah file daftar tamu, tiap nama otomatis dapat link sendiri. Format: <b>Excel (.xlsx/.xls)</b>, <b>CSV</b>, <b>PDF</b> berisi teks, atau <b>TXT</b>. Kolom <b>Nama</b> dikenali otomatis; kolom <b>HP/WA</b> (opsional) dipakai untuk tombol Kirim WA langsung ke nomor tamu.</p>
+const guestRow = (g, i) => {
+  const k = sideOf(g), other = g.s === 'bride' ? ['groom', 'Pindah ke pria'] : g.s === 'groom' ? ['bride', 'Pindah ke wanita'] : null;
+  return `<div class="guest" data-gn="${esc(g.n.toLowerCase())}"><div class="gn"><span class="sidetag ${SIDES[k].cls}">${SIDES[k].label}</span><b>${esc(g.n)}${g.p ? `<span class="tag">${esc(g.p)}</span>` : ''}</b><small>${esc(linkOf(g))}</small></div>
+  <div class="gact"><button class="btn sm" data-gcl="${i}">Salin Link</button><button class="btn sm" data-gct="${i}">Salin Teks</button><a class="btn sm wa" href="${esc(waHref(g))}" target="_blank" rel="noopener">Kirim WA</a>${other ? `<button class="btn sm ghost" data-gmove="${i}:${other[0]}">${other[1]}</button>` : `<button class="btn sm ghost" data-gmove="${i}:bride">Ke wanita</button><button class="btn sm ghost" data-gmove="${i}:groom">Ke pria</button>`}<button class="btn sm danger" data-gdel2="${i}" aria-label="Hapus ${esc(g.n)}">Hapus</button></div></div>`;
+};
+const sidePicker = () => {
+  const cnt = k => guests.filter(g => sideOf(g) === k).length, keys = ['bride', 'groom'].concat(cnt('none') ? ['none'] : []);
+  return `<div class="sides" role="group" aria-label="Pilih pihak tamu">${keys.map(k => `<button type="button" class="side-b ${SIDES[k].cls}" data-side="${k}" aria-pressed="${k === side}"><i>${SIDES[k].mark}</i><span><b>${SIDES[k].label}</b><small>${cnt(k)} tamu</small></span></button>`).join('')}</div>
+  <p class="side-note">Tamu ${side === 'none' ? 'lama' : `<b>${SIDES[side].label.toLowerCase()}</b>`} mendapat link sendiri${side === 'none' ? '. Pindahkan ke salah satu pihak agar link-nya ikut pihak itu.' : `. Di undangan mereka, nama ${side === 'bride' ? 'mempelai wanita' : 'mempelai pria'} tampil lebih dulu.`}</p>`;
+};
+const guestPanel = () => {
+  const shown = guests.map((g, i) => [g, i]).filter(([g]) => sideOf(g) === side), SL = SIDES[side].label;
+  return card('Pihak tamu', sidePicker())
+  + card(`Impor daftar tamu <span class="hint">(${SL.toLowerCase()})</span>`, `<p class="muted">Unggah file daftar tamu, tiap nama otomatis dapat link sendiri. Format: <b>Excel (.xlsx/.xls)</b>, <b>CSV</b>, <b>PDF</b> berisi teks, atau <b>TXT</b>. Kolom <b>Nama</b> dikenali otomatis; kolom <b>HP/WA</b> (opsional) dipakai untuk tombol Kirim WA langsung ke nomor tamu.</p>
     <label class="drop-zone" id="dz"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Pilih file atau seret ke sini</b><small>.xlsx · .xls · .csv · .pdf · .txt</small><input id="gfile" type="file" accept=".xlsx,.xls,.csv,.pdf,.txt" hidden></label>
     <label class="f" style="margin-top:16px">Atau ketik / tempel nama <span class="hint">(satu per baris, boleh diikuti nomor HP)</span><textarea id="gpaste" rows="4" placeholder="Bpk. Budi Santoso&#10;Ibu Siti, 0812xxxxxxx"></textarea></label>
     <button class="btn primary" id="gaddtxt" type="button">Tambah ke daftar</button>`)
@@ -201,8 +217,9 @@ const guestPanel = () =>
     <textarea id="tpl" rows="8" aria-label="Template pesan WhatsApp">${esc(cfg.invite.waTemplate)}</textarea>
     <h3>Pratinjau <span class="hint">(${esc(sample().n)})</span></h3><div class="preview" id="tplPrev">${esc(textOf(sample()))}</div>
     <div class="row"><button class="btn primary" id="tplsave" type="button">Simpan template</button><button class="btn ghost" id="tplreset" type="button">Kembalikan bawaan</button></div>`)
-  + card(`Daftar tamu <span class="hint">(${guests.length})</span>`, `<label class="f">URL halaman undangan<input id="base" value="${esc(baseUrl())}" inputmode="url"></label>`
-    + (guests.length ? `<div class="gtools"><input id="gq" type="search" placeholder="Cari nama tamu…" aria-label="Cari nama tamu"><button class="btn sm" id="gcsv" type="button">Ekspor CSV</button><button class="btn sm danger" id="gclear" type="button">Kosongkan</button></div>${guests.map(guestRow).join('')}` : '<p class="empty">Belum ada tamu. Unggah file atau tempel nama di atas.</p>'));
+  + card(`Daftar tamu ${SL.toLowerCase()} <span class="hint">(${shown.length})</span>`, `<label class="f">URL halaman undangan<input id="base" value="${esc(baseUrl())}" inputmode="url"></label>`
+    + (shown.length ? `<div class="gtools"><input id="gq" type="search" placeholder="Cari nama tamu…" aria-label="Cari nama tamu"><button class="btn sm" id="gcsv" type="button">Ekspor CSV</button><button class="btn sm danger" id="gclear" type="button">Kosongkan</button></div>${shown.map(([g, i]) => guestRow(g, i)).join('')}` : `<p class="empty">Belum ada tamu di ${SL.toLowerCase()}. Unggah file atau tempel nama di atas.</p>`));
+};
 const insertAt = (el, txt) => { const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s; el.value = el.value.slice(0, s) + txt + el.value.slice(e); el.focus(); el.selectionStart = el.selectionEnd = s + txt.length; el.dispatchEvent(new Event('input', { bubbles: true })); };
 const saveTpl = async () => {
   const b = $('#tplsave'); b.disabled = true;
@@ -217,6 +234,7 @@ const upload = async (file, kind, apply) => {
   toast('Mengunggah…');
   try { apply(await Store.upload(file, kind)); markDirty(); render(); toast('Terunggah. Klik Simpan.'); } catch (e) { fail(e, 'Gagal mengunggah'); }
 };
+document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.closest('.thumb')) i.replaceWith(Object.assign(document.createElement('span'), { textContent: 'Gambar tidak bisa dimuat. Cek URL-nya.', className: 'bad' })); }, true);
 document.addEventListener('input', e => {
   const t = e.target, p = t.dataset.p, g = t.dataset.g, ac = t.dataset.a;
   if (t.id === 'tpl') { cfg.invite.waTemplate = t.value; LS.set('wa_tpl', t.value); markDirty(); const pv = $('#tplPrev'); if (pv) pv.textContent = textOf(sample()); return; }
@@ -256,11 +274,14 @@ document.addEventListener('click', async e => {
     else if (t.id === 'gaddtxt') { const v = $('#gpaste').value; const r = addGuests(fromText(v)); report(r, 'teks'); if (r.added) render(); }
     else if (d.gcl != null) copy(linkOf(guests[+d.gcl]));
     else if (d.gct != null) copy(textOf(guests[+d.gct]));
+    else if (d.side) { side = d.side; LS.set('guest_side', side); render(); }
+    else if (d.gmove) { const [i, to] = d.gmove.split(':'); guests[+i].s = to; saveGuests(); side = to; LS.set('guest_side', side); render(); toast('Dipindah ke ' + SIDES[to].label.toLowerCase()); }
     else if (d.gdel2 != null) { guests.splice(+d.gdel2, 1); saveGuests(); render(); }
-    else if (t.id === 'gclear') { if (confirm('Hapus semua tamu dari daftar?')) { guests = []; saveGuests(); render(); } }
+    else if (t.id === 'gclear') { if (confirm(`Hapus semua tamu di ${SIDES[side].label.toLowerCase()}?`)) { guests = guests.filter(g => sideOf(g) !== side); if (!guests.some(g => sideOf(g) === 'none') && side === 'none') side = 'bride'; saveGuests(); render(); } }
     else if (t.id === 'gcsv') {
       const q = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-      download('link-tamu.csv', ['Nama,No WA,Link,Teks WA', ...guests.map(g => [g.n, g.p, linkOf(g), textOf(g)].map(q).join(','))].join('\n'), 'text/csv');
+      const rows = guests.filter(g => sideOf(g) === side);
+      download(`link-tamu-${SIDES[side].param || 'lama'}.csv`, ['Nama,Pihak,No WA,Link,Teks WA', ...rows.map(g => [g.n, SIDES[sideOf(g)].label, g.p, linkOf(g), textOf(g)].map(q).join(','))].join('\n'), 'text/csv');
     }
     else if (d.refresh) loadList(d.refresh, true);
     else if (d.rd != null) { if (confirm('Hapus data RSVP ini?')) { await Store.deleteRsvp(d.rd); cache.rsvp = cache.rsvp.filter(x => String(x.id) !== d.rd); render(); } }

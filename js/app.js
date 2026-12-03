@@ -44,13 +44,15 @@ let saved = {};
 try { saved = await Promise.race([Store.loadConfig(), new Promise(r => setTimeout(() => r({}), 4000))]); } catch (e) { console.warn('Konten tersimpan gagal dimuat:', e); }
 const cfg = merge(JSON.parse(JSON.stringify(DEFAULT_CONFIG)), saved || {});
 normalizeGift(cfg, saved);
-const c = cfg.couple, A = c.order === 'groom' ? 'groom' : 'bride', B = A === 'bride' ? 'groom' : 'bride';
+const params = new URLSearchParams(location.search), pihak = (params.get('pihak') || '').toLowerCase();
+/* link tamu per pihak: ?pihak=pria menampilkan nama mempelai pria lebih dulu, ?pihak=wanita sebaliknya; tanpa parameter mengikuti pengaturan admin */
+const c = cfg.couple, A = pihak === 'pria' ? 'groom' : pihak === 'wanita' ? 'bride' : c.order === 'groom' ? 'groom' : 'bride', B = A === 'bride' ? 'groom' : 'bride';
 document.title = `Undangan Pernikahan ${c[A + 'Nick']} & ${c[B + 'Nick']}`;
 $$('[data-t]').forEach(e => e.textContent = get(cfg, e.dataset.t) ?? '');
 $$('[data-names]').forEach(e => e.textContent = `${c[A + 'Nick']} & ${c[B + 'Nick']}`);
 $('[data-n=a]').textContent = c[A + 'Nick']; $('[data-n=b]').textContent = c[B + 'Nick'];
 $('#wax').textContent = c.monogram; $('#vlabel').textContent = c.monogram;
-const params = new URLSearchParams(location.search), guest = (params.get('to') || '').trim().slice(0, 60);
+const guest = (params.get('to') || '').trim().slice(0, 60);
 $('#guest').textContent = guest || 'Tamu Undangan';
 $('#rName').value = guest; $('#wName').value = guest;
 if (cfg.media.heroIllustration) $('.scene').innerHTML = `<img class="lay house" src="${esc(cfg.media.heroIllustration)}" alt="">`;
